@@ -289,6 +289,35 @@ Loki has two labels: `service` (the compose service name, for example `filings-m
 {service="postgres"} |= "ERROR"
 ```
 
+#### Tracing (Iteration 5d)
+
+Compose also starts Tempo (ADR 0013). The four app images run the OpenTelemetry Java agent, which sends one trace per request to Tempo. Each chat request is one trace across `agent-app` and the MCP servers it calls. The trace has a span, with its duration, for each of these: the classifier, the semantic cache lookup and store (with the question embedding), each agent run, each LLM call under its agent, each tool call on both sides of MCP, `embedQuery` in `filings-mcp`, each Postgres query and each Finnhub, EDGAR and WorkOS call. Health checks (`/actuator/*`) are not traced.
+
+Scope: Docker Compose only. `bootRun` runs without the agent (log `traceId` is then a random UUID), and AWS has no tracing. Tempo has no volume: `docker compose down` deletes the traces.
+
+To see where a chat request's time goes:
+
+1. Send a chat request, for example "How are my holdings doing today?" from the chat page.
+2. Open Grafana Explore at <http://127.0.0.1:3000/explore> and pick the **Tempo** data source.
+3. Choose **TraceQL**, run a query from the block below, and open a trace. The waterfall shows each span's duration. LLM calls are the `POST` spans to `api.anthropic.com`.
+
+```traceql
+# Every chat request
+{ span.http.route = "/api/chat" }
+
+# Slow chat requests
+{ span.http.route = "/api/chat" && duration > 5s }
+
+# Requests that ran one tool (a span name), or one tool on one server
+{ name = "searchFilings" }
+{ resource.service.name = "market-data-mcp" && name = "getQuote" }
+```
+
+Logs and traces link both ways. Every app's log lines carry the trace's ID in `traceId`:
+
+- **Log to trace:** in Loki, expand a log line, for example `{service="agent-app"} | json | eventName="answerProvenance"`, and click **View trace** next to `traceId`.
+- **Trace to logs:** in a trace, click a span's log icon (**Logs for this span**) to see the log lines of the whole trace from every app.
+
 ### Chat page
 
 Open `http://localhost:8080/`, sign in with WorkOS, and ask a question. The page shows the answer and a trace of the agents and tools that produced it (`toolsCalled`), with `cached: yes` when the answer came from the semantic cache. Only the latest question and answer are kept.
@@ -534,7 +563,7 @@ See section 14 of the spec for the full build plan.
 
 ## Detailed status
 
-The work follows the requirements one iteration at a time (see the build plan in [spec §14](docs/requirements/stock-research-agent-spec.md#14-iterative-build-plan)). The current iteration is 5c. Some goals may change or be dropped.
+The work follows the requirements one iteration at a time (see the build plan in [spec §14](docs/requirements/stock-research-agent-spec.md#14-iterative-build-plan)). The current iteration is 5d. Some goals may change or be dropped.
 
 Status: ✅ done · 🚧 in progress · ⏳ planned · ❓ stretch goal, may not be built
 
@@ -555,7 +584,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned · ❓ stretch goal, may not
 | 13 | Deployment | AWS ECS on Fargate Spot, defined with AWS CDK and deployed by GitHub Actions (OIDC). The stack is created and destroyed on demand | ⏳ |
 | 14 | Human-in-the-loop | Paper trades run only after the user approves them | ⏳ |
 | 15 | Cost control | Prompt caching, tokens per agent, Haiku vs Sonnet chosen per agent | 🚧 Done: model per agent (Haiku vs Sonnet compared), tokens per agent. Left: prompt caching |
-| 16 | Observability | Structured JSON logs with correlation IDs across apps, OpenTelemetry traces and Grafana dashboards | 🚧 Done: structured logs, Loki/Grafana log search. Left: OpenTelemetry traces, Grafana dashboards |
+| 16 | Observability | Structured JSON logs with correlation IDs across apps, OpenTelemetry traces and Grafana dashboards | 🚧 Done: structured logs, Loki/Grafana log search, OpenTelemetry traces in Tempo linked to the logs (local only, Iteration 5d). Left: tracing in AWS, Grafana dashboards |
 | 17 | Evals | Golden question set, LLM-as-judge grading and CI that blocks merges below a score threshold | ❓ |
 
 ## Observations
