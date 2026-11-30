@@ -138,33 +138,13 @@ docker compose logs -f agent-app                      # follow one app's logs
 docker compose down                                   # stop and remove the stack
 ```
 
-Service names: `agent-app`, `market-data-mcp`, `filings-mcp`, `portfolio-mcp`.
+Service names: `agent-app`, `market-data-mcp`, `filings-mcp`, `portfolio-mcp`, `playwright-mcp`.
 
-### Test a feature end to end as a signed-in user
+### Verify a change in the running app
 
-Two WorkOS test users (1 and 2) let Claude call the running Docker stack with real tokens. Their credentials and `sub` values come from the environment (`~/.zshenv`); `portfolio-mcp` seeds user 1 with demo user 1's portfolio and user 2 with demo user 2's (see `DemoPortfolioSeeder` for the expected holdings and watchlists).
+Before committing a change to agent-app, an MCP server, the chat page or `docker-compose.yml`, run the `verify` skill (`.claude/skills/verify/`). It deploys the change to the Docker stack and drives it as a WorkOS test user through the chat API or the chat page (Playwright MCP), and its feature map lists what to check.
 
-```bash
-scripts/chat-as.sh 1 "What stocks do I hold?"        # POST /api/chat as test user 1; prints JSON + HTTP status
-curl -H @"$(scripts/workos-token.sh 2)" ...          # any other call: the script prints a curl header file path
-```
-
-- `workos-token.sh` reuses the saved token in `.tokens/` (git-ignored) while it has more than 5 minutes left.
 - Never print, `cat` or log `.env`, `.env.claude`, `.tokens/`, a token or any secret value (API keys, passwords, test-user emails). To check which variables a file sets, read only the names (`cut -d= -f1`).
-- After a change, rebuild the affected app (`docker compose up -d --build --no-deps <service>`), then check the answer, `toolsCalled`, and the `answerProvenance` log line.
-
-### Test the chat page in a browser (Playwright MCP)
-
-GUI checks only; API checks stay with `chat-as.sh`. The `playwright-mcp` compose service runs headless Chromium on agent-app's network; Claude Code reaches it through `.mcp.json`.
-
-- Open `http://localhost:8080`, click Sign in, and type the secret **names** `CLAUDE_TEST_USER_<n>_EMAIL` and `CLAUDE_TEST_USER_<n>_PASSWORD` into the WorkOS form. The server fills in the values from `.env.claude` and shows them as `<secret>…</secret>`; never type a real value.
-- After the page shows the signed-in email, save a screenshot named `successful-sign-in-user<n>-<UTC time from date -u +%Y%m%dT%H%M%SZ>.png`. Screenshots land in `.playwright-output/` (git-ignored) and are not returned to Claude (`--image-responses=omit`), since they show the real email; check the page through snapshots.
-- Ask by typing in the prompt box and pressing Enter. A "Try asking" card only fills the box; it doesn't send.
-- Wait for "Thinking…" to go away (`browser_wait_for` `textGone`; each call waits at most 30 s, so repeat it for slow answers).
-- Read the answer from the "Answer" section and the agents, tools and `cached` value from the "How this answer was made" panel. Expected holdings and watchlists are in `DemoPortfolioSeeder`.
-- Each session starts signed out (`--isolated`). To switch users in one session, sign out first.
-- Only the origins in `--allowed-origins` load; add one there if the page gains a CDN.
-- After rebuilding agent-app, run `docker compose up -d --force-recreate --no-deps playwright-mcp`: it shares agent-app's network.
 
 ## 5. Code Style
 
