@@ -224,9 +224,15 @@ Claude was excellent overall. A few problems kept coming back:
 
 - **Over-engineering.** It often proposed far more than the task needed: extra features and production-grade options for a small task, even though CLAUDE.md says to keep things simple. I had to keep reminding it that this project is for practising and refreshing AI concepts, not for building every feature in full.
 - **Commit messages miss the main change.** When asked for a one- or two-line Git commit message for the changes made not committed, it sometimes described a side change instead of the main one. For example, a session that added a new feature got a Git commit message saying the docs were updated.
-- **GUI mistakes it couldn't see.** The first chat page had no visible prompt box, and Claude didn't notice. Giving it a way to check the page itself, such as a browser MCP or explicit checks to run, would probably have caught this.
+- **GUI mistakes it couldn't see.** The first chat page had no visible prompt box, and Claude didn't notice. Now Claude checks the page itself through a Playwright MCP server (see below).
+- **Let Claude verify its own changes.** Claude couldn't sign in to the app, so it couldn't check a feature end to end. Now it can: see [Agent self-verification](#agent-self-verification).
 
-- **Let Claude verify its own changes.** Claude couldn't sign in to the app, so it couldn't check a feature end to end. Two WorkOS test users now let it sign in and call the running stack (`scripts/chat-as.sh 1 "What stocks do I hold?"`), then check the answer, the tools called and the logs. How it does that is in [AGENTS.md](../AGENTS.md#test-a-feature-end-to-end-as-a-signed-in-user).
+## Agent self-verification
+
+- **Test users:** two WorkOS test users let Claude sign in like a real user and check a feature end to end, not just through unit tests.
+- **Playwright MCP:** Claude uses the chat page in a real browser, so it catches UI mistakes that unit tests can't see. Passwords never reach the model.
+- **`verify` skill:** one repeatable recipe, plus a feature map of what proves each feature works, so every session checks a change the same way before committing ([.claude/skills/verify/](../.claude/skills/verify/SKILL.md)).
+- **Payoff:** its first run found two real bugs that the unit tests had missed, an HTTP 500 and a cut-off answer that the cache kept serving.
 
 ## Git
 
