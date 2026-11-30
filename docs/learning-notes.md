@@ -232,6 +232,7 @@ Claude was excellent overall. A few problems kept coming back:
 - **Test users:** two WorkOS test users let Claude sign in like a real user and check a feature end to end, not just through unit tests.
 - **Playwright MCP:** Claude uses the chat page in a real browser, so it catches UI mistakes that unit tests can't see. Passwords never reach the model.
 - **`verify` skill:** one repeatable recipe, plus a feature map of what proves each feature works, so every session checks a change the same way before committing ([.claude/skills/verify/](../.claude/skills/verify/SKILL.md)).
+- **Verify does the E2E checks.** E2E checks matter most in agentic coding because they're hard to fool. The [article](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/) ranks them first and packages them as a `verify` skill. No E2E suite is committed: answers come from live LLM and Finnhub calls and change between runs.
 - **Payoff:** its first run found two real bugs that the unit tests had missed, an HTTP 500 and a cut-off answer that the cache kept serving.
 
 ## Git

@@ -608,5 +608,5 @@ Things noticed while running the app, added as they come up:
 Ideas for the near future, added as they come up:
 
 - Use a software factory to make bug fixes and add features.
-  - This needs solid end-to-end automated tests and contract tests first.
+  - This needs solid end-to-end automated tests and contract tests first. Today the `verify` skill does the E2E checks, but an agent has to drive it; a factory needs them automated.
 - Reduce the agent app's response time.
