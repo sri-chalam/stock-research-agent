@@ -117,6 +117,8 @@ services:
       dockerfile: agent-app/Dockerfile
     ports:
       - "127.0.0.1:8080:8080"
+      # playwright-mcp shares this service's network, so its port is published here.
+      - "127.0.0.1:8931:8931"
     environment:
       SERVER_ADDRESS: 0.0.0.0
       STOCK_AGENT_MCP_SERVERS_MARKET_DATA_URL: http://market-data-mcp:8081/mcp
@@ -145,6 +147,32 @@ services:
         condition: service_healthy
       portfolio-mcp:
         condition: service_healthy
+
+  # Playwright MCP for Claude's GUI checks as a test user (CLAUDE.md §4). It shares agent-app's network so the
+  # browser opens the app at http://localhost:8080, the WorkOS redirect address and a secure context for PKCE.
+  # Rebuilding agent-app removes that network: restart this service afterwards.
+  playwright-mcp:
+    image: mcr.microsoft.com/playwright/mcp:v0.0.86
+    network_mode: service:agent-app
+    # Screenshots with an explicit file name land in the working directory.
+    working_dir: /home/node/output
+    command:
+      - --host=0.0.0.0
+      - --port=8931
+      - --isolated
+      - --ignore-roots
+      - --output-dir=/home/node/output
+      # The test users' emails and passwords, typed by name and masked in tool output.
+      - --secrets=/run/secrets/claude-test-users.env
+      - --redact-url-params=code
+      # Screenshots show the signed-in email in pixels: save them to disk, never return them to the model.
+      - --image-responses=omit
+      - --allowed-origins=http://localhost:8080;api.workos.com;*.authkit.app;cdn.jsdelivr.net;fonts.googleapis.com;fonts.gstatic.com
+    volumes:
+      - ./.env.claude:/run/secrets/claude-test-users.env:ro
+      - ./.playwright-output:/home/node/output
+    depends_on:
+      - agent-app
 
   # Log search (ADR 0011): Alloy ships every container's stdout to Loki; Grafana queries Loki.
   # Loki has no volume, so `docker compose down` wipes the logs.

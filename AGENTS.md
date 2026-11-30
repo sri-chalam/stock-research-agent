@@ -150,8 +150,21 @@ curl -H @"$(scripts/workos-token.sh 2)" ...          # any other call: the scrip
 ```
 
 - `workos-token.sh` reuses the saved token in `.tokens/` (git-ignored) while it has more than 5 minutes left.
-- Never print, `cat` or log a token, the header files, or the `WORKOS_API_KEY` / `CLAUDE_TEST_USER_*` values.
+- Never print, `cat` or log `.env`, `.env.claude`, `.tokens/`, a token or any secret value (API keys, passwords, test-user emails). To check which variables a file sets, read only the names (`cut -d= -f1`).
 - After a change, rebuild the affected app (`docker compose up -d --build --no-deps <service>`), then check the answer, `toolsCalled`, and the `answerProvenance` log line.
+
+### Test the chat page in a browser (Playwright MCP)
+
+GUI checks only; API checks stay with `chat-as.sh`. The `playwright-mcp` compose service runs headless Chromium on agent-app's network; Claude Code reaches it through `.mcp.json`.
+
+- Open `http://localhost:8080`, click Sign in, and type the secret **names** `CLAUDE_TEST_USER_<n>_EMAIL` and `CLAUDE_TEST_USER_<n>_PASSWORD` into the WorkOS form. The server fills in the values from `.env.claude` and shows them as `<secret>…</secret>`; never type a real value.
+- After the page shows the signed-in email, save a screenshot named `successful-sign-in-user<n>-<UTC time from date -u +%Y%m%dT%H%M%SZ>.png`. Screenshots land in `.playwright-output/` (git-ignored) and are not returned to Claude (`--image-responses=omit`), since they show the real email; check the page through snapshots.
+- Ask by typing in the prompt box and pressing Enter. A "Try asking" card only fills the box; it doesn't send.
+- Wait for "Thinking…" to go away (`browser_wait_for` `textGone`; each call waits at most 30 s, so repeat it for slow answers).
+- Read the answer from the "Answer" section and the agents, tools and `cached` value from the "How this answer was made" panel. Expected holdings and watchlists are in `DemoPortfolioSeeder`.
+- Each session starts signed out (`--isolated`). To switch users in one session, sign out first.
+- Only the origins in `--allowed-origins` load; add one there if the page gains a CDN.
+- After rebuilding agent-app, run `docker compose up -d --force-recreate --no-deps playwright-mcp`: it shares agent-app's network.
 
 ## 5. Code Style
 
