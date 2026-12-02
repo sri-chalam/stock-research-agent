@@ -33,3 +33,5 @@ gradle-app.setting
 .tokens/
 
 *.swp
+# Playwright MCP screenshots (docker-compose.yml playwright-mcp)
+.playwright-output/

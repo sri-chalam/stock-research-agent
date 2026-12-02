@@ -67,8 +67,8 @@ Package by layer under `info.saagar.stockagent`:
 | `cache` | The semantic cache, which is not an agent: `SemanticCache` (hit, miss and store rules), `SemanticCacheStore` with `JdbcSemanticCacheStore` (own `sem_cache` table, created by `sem-cache-schema.sql`) and `InMemorySemanticCacheStore` (tests), and its records (`CacheLookup`, `CacheCandidate`, `CacheEntry`) |
 | `guardrail` | `ResearchAnswerGuardrail`: the Supervisor's `OutputGuardrail` (removes links other than sec.gov and Finnhub news, adds "Not investment advice." once), applied through the supervisor builder's `output` function in `SupervisorAgentConfig` |
 | `tool` | Tool-call helpers (`ToolArguments`, `McpAuthorizationHeaders`: forwards the chat user's bearer token, with the correlation headers, on every MCP call). agent-app has no `@Tool` classes: tools come from MCP servers |
-| `config` | `@ConfigurationProperties` records and `@Configuration` bean wiring (e.g. `AgentProperties`, `McpServerProperties`, `MarketDataAgentConfig`, `McpClientConfig`, `SemanticCacheProperties`, `SemanticCacheConfig`; `SecurityConfig`: OAuth2 resource server, `/api/**` needs `agent.chat`) |
-| `logging` | Agent-app-only logging support (`ToolExecutionLogger`, `AgentProvenanceListener`, `RunProvenance`, `McpCorrelationHeaders`) |
+| `config` | `@ConfigurationProperties` records and `@Configuration` bean wiring (e.g. `AgentProperties`, `McpServerProperties`, `MarketDataAgentConfig`, `McpClientConfig`, `SemanticCacheProperties`, `SemanticCacheConfig`; `TracingConfig`: the OTel `Tracer` for manual spans; `SecurityConfig`: OAuth2 resource server, `/api/**` needs `agent.chat`) |
+| `logging` | Agent-app-only logging and tracing support (`ToolExecutionLogger`, `AgentProvenanceListener`, `AgentSpanListener`: one span per agent run and per tool call, `RunProvenance`, `McpCorrelationHeaders`) |
 
 ### `market-data-mcp`
 
@@ -90,7 +90,7 @@ Under `info.saagar.stockagent.filings` (application class `FilingsMcpApplication
 | `controller` | `McpController`: a copy of the `market-data-mcp` controller (ADR 0010) that requires `filings.read` instead of `marketdata.read` |
 | `tool` | LangChain4j `@Tool` classes served over MCP and their result records (`FilingsTools`, `FilingSummary`, `CompanyFacts`, `MetricValue`, `HeadlineMetric`, `FilingChunk`) |
 | `provider` | SEC EDGAR client interface, implementation and result records (`EdgarClient`, `RestClientEdgarClient`, `EdgarFiling`, `XbrlFact`, `FilingsException`) |
-| `config` | `@ConfigurationProperties` records and bean wiring (`FilingsProperties` with the ticker→CIK map, `FilingsConfig`; `RagProperties`, `RagConfig` for the embedding model and the pgvector or in-memory chunk store; `SecurityConfig`: OAuth2 resource server) |
+| `config` | `@ConfigurationProperties` records and bean wiring (`FilingsProperties` with the ticker→CIK map, `FilingsConfig`; `RagProperties`, `RagConfig` for the embedding model and the pgvector or in-memory chunk store; `TracingConfig`: the OTel `Tracer` for the `embedQuery` span; `SecurityConfig`: OAuth2 resource server) |
 | `rag` | Filings RAG ingestion: startup ingestion on a virtual thread, section extraction and chunk metadata keys (`FilingIngestion`, `FilingSections`, `FilingChunkMetadata`) |
 
 ### `portfolio-mcp`
@@ -138,20 +138,13 @@ docker compose logs -f agent-app                      # follow one app's logs
 docker compose down                                   # stop and remove the stack
 ```
 
-Service names: `agent-app`, `market-data-mcp`, `filings-mcp`, `portfolio-mcp`.
+Service names: `agent-app`, `market-data-mcp`, `filings-mcp`, `portfolio-mcp`, `playwright-mcp`.
 
-### Test a feature end to end as a signed-in user
+### Verify a change in the running app
 
-Two WorkOS test users (1 and 2) let Claude call the running Docker stack with real tokens. Their credentials and `sub` values come from the environment (`~/.zshenv`); `portfolio-mcp` seeds user 1 with demo user 1's portfolio and user 2 with demo user 2's (see `DemoPortfolioSeeder` for the expected holdings and watchlists).
+Before committing a change to agent-app, an MCP server, the chat page or `docker-compose.yml`, run the `verify` skill (`.claude/skills/verify/`). It deploys the change to the Docker stack and drives it as a WorkOS test user through the chat API or the chat page (Playwright MCP), and its feature map lists what to check.
 
-```bash
-scripts/chat-as.sh 1 "What stocks do I hold?"        # POST /api/chat as test user 1; prints JSON + HTTP status
-curl -H @"$(scripts/workos-token.sh 2)" ...          # any other call: the script prints a curl header file path
-```
-
-- `workos-token.sh` reuses the saved token in `.tokens/` (git-ignored) while it has more than 5 minutes left.
-- Never print, `cat` or log a token, the header files, or the `WORKOS_API_KEY` / `CLAUDE_TEST_USER_*` values.
-- After a change, rebuild the affected app (`docker compose up -d --build --no-deps <service>`), then check the answer, `toolsCalled`, and the `answerProvenance` log line.
+- Never print, `cat` or log `.env`, `.env.claude`, `.tokens/`, a token or any secret value (API keys, passwords, test-user emails). To check which variables a file sets, read only the names (`cut -d= -f1`).
 
 ## 5. Code Style
 
