@@ -25,7 +25,7 @@ Preconditions:
 - **Watchlist (`portfolio-watchlist`).** `scripts/chat-as.sh 1 "What's on my watchlist?"`. The answer names AMZN and GOOGL, with tool `getWatchlist`.
 - **Isolation (`portfolio-isolation`).** `scripts/chat-as.sh 2 "What stocks do I hold?"`. The answer names JPM 40 and XOM 60, and none of user 1's tickers.
 - **Not cached (`portfolio-not-cached`).** Ask user 1's holdings question again. `cached` is `false` again, and agent-app logs `semanticCacheStoreSkipped` for the run.
-- **Page.** Signed in as user 1 (see [sign-in](./sign-in.md)), click the `Portfolio` example card, press Enter in `#prompt-input`, and wait for `Thinking` to go away. The `Answer` section lists AAPL, MSFT and NVDA. The trace panel shows `Portfolio agent` `getHoldings()` and `cached: no`.
+- **Page.** Signed in as user 1 (see [sign-in](./sign-in.md)), click the `Portfolio` example card, press Enter in `#prompt-input`, and wait for `Thinking…` to go away (step 5 of "Chat page" in SKILL.md). The `Answer` section lists AAPL, MSFT and NVDA. The trace panel shows `Portfolio agent` `getHoldings()` and `cached: no`.
 
 ## Gotchas
 

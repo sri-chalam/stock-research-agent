@@ -57,7 +57,7 @@ Each MCP session starts signed out with a clean profile. The browser loads only 
 2. On the WorkOS page, `browser_type` target `input[name=email]` with text `CLAUDE_TEST_USER_<n>_EMAIL` and `submit: true`, then target `input[type=password]` with text `CLAUDE_TEST_USER_<n>_PASSWORD` and `submit: true`. Type the secret **names**. The server fills in the values and shows them as `<secret>…</secret>`. Never type a real value.
 3. Signed in: `browser_snapshot` target `#account` shows `<secret>CLAUDE_TEST_USER_<n>_EMAIL</secret>` and a `Sign out` button.
 4. Ask: `browser_type` target `#prompt-input` with the prompt and `submit: true`. A "Try asking" card only fills the box: `browser_click` target `.example-prompt:has-text("<prompt>")`, then `browser_press_key` `Enter`.
-5. Wait: `browser_wait_for` with `textGone: "Thinking"`. Each call waits at most 30 s, so repeat it for slow answers.
+5. Wait: `browser_wait_for` with `textGone: "Thinking…"` (with the ellipsis; plain `"Thinking"` can return while the answer is still loading). Each call waits at most 30 s, so repeat it for slow answers. If the snapshot in step 6 still shows `Thinking…`, wait again.
 6. Read: `browser_snapshot` target `#signed-in` (not `main`: the signed-out hero is a second `main`). The answer is under the `Answer` heading. The `How this answer was made` panel lists each agent → tool and shows `cached: yes` or `cached: no`. Errors appear in `#error-card`.
 7. Switch user: `browser_click` target `#sign-out`, then start again at step 1.
 
