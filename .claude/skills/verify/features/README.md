@@ -30,5 +30,6 @@ Each feature file has an H1 title and one paragraph, then four H2 sections in th
 - [Sign-in](./sign-in.md): WorkOS sign-in and sign-out on the page, switching users, and the API's 401 without a token.
 - [Portfolio questions](./portfolio.md): holdings and watchlist, scoped to the signed-in user.
 - [Holdings today](./holdings-today.md): portfolio plus live quotes, with two specialist agents in order.
+- [Market data answers](./market-data.md): live quotes and company news from Finnhub.
 - [Filings answers and the semantic cache](./filings-and-cache.md): filing answers with sec.gov links, cache hits on reworded questions, and real-time prompts that are never cached.
 - [Guardrails](./guardrails.md): advice and injection refusals, the disclaimer, and the message length limit.

@@ -25,6 +25,7 @@ AI topics explored:
 9. **Observability:** structured JSON logs, correlation IDs across services, Loki/Grafana log search, and an `answerProvenance` line showing which agents and tools produced each answer.
 10. **Chat GUI:** one `index.html` with WorkOS sign-in and an agent/tool trace panel.
 11. **Cost and model choice:** a model per agent, a Haiku vs Sonnet comparison and tokens per agent.
+12. **Agent self-verification:** two WorkOS test users, a Playwright MCP in Docker that drives the chat page, and a project `verify` skill with a feature map, so Claude can prove a change in the running app before committing it.
 
 Later, the goal is to use software factories: automated pipelines in which agents make low-complexity changes to this repo on their own. See [Future plans](#future-plans).
 
@@ -58,8 +59,11 @@ Claude was excellent overall. A few problems kept coming back:
 
 - **Over-engineering.** It often proposed far more than the task needed: extra features and production-grade options for a small task, even though CLAUDE.md says to keep things simple. I had to keep reminding it that this project is for practising and refreshing AI concepts, not for building every feature in full.
 - **Commit messages miss the main change.** When asked for a one- or two-line Git commit message for the changes made not committed, it sometimes described a side change instead of the main one. For example, a session that added a new feature got a Git commit message saying the docs were updated.
-- **GUI mistakes it couldn't see.** The first chat page had no visible prompt box, and Claude didn't notice. Giving it a way to check the page itself, such as a browser MCP or explicit checks to run, would probably have caught this.
-- **Let Claude verify its own changes.** Claude couldn't sign in to the app, so it couldn't check a feature end to end. Two WorkOS test users now let it sign in and call the running stack (`scripts/chat-as.sh 1 "What stocks do I hold?"`), then check the answer, the tools called and the logs. How it does that is in [AGENTS.md](AGENTS.md#test-a-feature-end-to-end-as-a-signed-in-user).
+- **GUI mistakes it couldn't see.** The first chat page had no visible prompt box, and Claude didn't notice. Now Claude drives the chat page itself through a Playwright MCP server in Docker: it signs in, asks questions and reads the answer and the trace panel.
+- **Let Claude verify its own changes.** At first, Claude couldn't sign in to the app, so it couldn't check a feature end to end. This was fixed in three steps:
+  1. Two WorkOS test users let it call the running stack (`scripts/chat-as.sh 1 "What stocks do I hold?"`) and check the answer, the tools called and the logs.
+  2. Playwright MCP lets it use the chat page with real WorkOS sign-in. It types each password by secret name, and the server fills in the value, so passwords never reach the model or the transcript.
+  3. A project `verify` skill ([.claude/skills/verify/](.claude/skills/verify/SKILL.md)), following [how the Claude Code team thinks about verification](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/), gives Claude a doctor check, the steps to drive the API and the page, and a feature map of what proves each feature works. Its first run found two real bugs: an HTTP 500 for a 10-K question about a ticker with no ingested filing text, and a cut-off filings answer that the semantic cache kept serving to other users. Both are ticketed in [.scratch/filings-agent-bugs/](.scratch/filings-agent-bugs/issues/).
 
 ## Architecture
 
@@ -262,12 +266,14 @@ Compose reads the keys from a git-ignored `.env` file in the project root. Each 
 cp .env.example .env            # then fill in FINNHUB_API_KEY, SEC_USER_AGENT, ANTHROPIC_API_KEY and the WORKOS_* values
 
 docker compose build --pull     # build the images; --pull refreshes the unpinned alpine:latest and amazonlinux:2023 bases (ADR 0012)
-docker compose up -d            # start the four apps, Postgres and log search
+docker compose up -d            # start the four apps, Postgres, log search and playwright-mcp
 docker compose ps               # all services Up; the three MCP servers show (healthy)
 docker compose logs -f          # follow all apps' logs (Ctrl+C stops following, not the apps)
 
 docker compose down             # stop and remove the containers and the network
 ```
+
+Compose also starts `playwright-mcp`, the headless browser Claude uses to test the chat page (see the `verify` skill). It reads the test users' emails and passwords from the git-ignored `.env.claude`.
 
 Leave out `-d` to run in the foreground; Ctrl+C then stops all four apps. Inside Compose, `agent-app` reaches the MCP servers at `http://market-data-mcp:8081/mcp`, `http://filings-mcp:8082/mcp` and `http://portfolio-mcp:8084/mcp`. The sample prompts and `curl` calls below work unchanged.
 
@@ -602,5 +608,5 @@ Things noticed while running the app, added as they come up:
 Ideas for the near future, added as they come up:
 
 - Use a software factory to make bug fixes and add features.
-  - This needs solid end-to-end automated tests and contract tests first.
+  - This needs solid end-to-end automated tests and contract tests first. Today the `verify` skill does the E2E checks, but an agent has to drive it; a factory needs them automated.
 - Reduce the agent app's response time.
