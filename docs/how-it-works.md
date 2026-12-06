@@ -8,6 +8,17 @@ Classifier → input guardrail → semantic cache → Supervisor → output guar
 
 See [ChatController.java](../agent-app/src/main/java/info/saagar/stockagent/controller/ChatController.java).
 
+## Where agents and tools live
+
+- All agents run in `agent-app`. The MCP servers hold only tools and do no LLM reasoning.
+- Agent interfaces (with `@SystemMessage`) are in [agent/](../agent-app/src/main/java/info/saagar/stockagent/agent/).
+- Agent wiring is in [config/](../agent-app/src/main/java/info/saagar/stockagent/config/): one config class per agent sets its model and tool allowlist, `McpClientConfig` builds the MCP clients, and `SupervisorAgentConfig` builds the Supervisor.
+- Tools are `@Tool` methods in each MCP server, served over `POST /mcp`:
+  - `market-data-mcp`: [MarketDataTools.java](../market-data-mcp/src/main/java/info/saagar/stockagent/marketdata/tool/MarketDataTools.java)
+  - `filings-mcp`: [FilingsTools.java](../filings-mcp/src/main/java/info/saagar/stockagent/filings/tool/FilingsTools.java)
+  - `portfolio-mcp`: [PortfolioTools.java](../portfolio-mcp/src/main/java/info/saagar/stockagent/portfolio/tool/PortfolioTools.java)
+- Why the split: agents never call data providers directly, and upstream API keys stay inside the MCP servers (spec FR-1, MCP-1).
+
 ## Supervisor agent
 
 - The Supervisor is LangChain4j's built-in supervisor agent, from the `langchain4j-agentic` module. No routing code is hand-written.
