@@ -21,7 +21,7 @@ Preconditions:
 
 - **Quote (`quote-answer`).** `scripts/chat-as.sh 1 "What's the price of Apple?"`. `http=200`. The answer has a price for AAPL, and `toolsCalled` is one `market-data` `getQuote` with `symbol` `AAPL`. `last-provenance.sh` shows only `market-data` in `agentsUsed`, with `toolsUsed: ["getQuote"]`, and `cacheOutcome` `SKIPPED`.
 - **News (`news-answer`).** `scripts/chat-as.sh 1 "What's the latest news on Microsoft?"`. `http=200`. `toolsCalled` has a `market-data` `getCompanyNews` with `symbol` `MSFT`. The answer names articles from the tool's date range. Links are optional (the spec doesn't require them), but every link present starts with `https://finnhub.io/api/news?`, and the answer ends with "Not investment advice." exactly once. Provenance shows only `market-data` in `agentsUsed`, and `cacheOutcome` `MISS`.
-- **Page.** As user 1, click the `Quote` card and press Enter. The trace panel shows `Market data agent` `getQuote(AAPL)` and `cached: no`. Then click the `News` card and press Enter. The trace panel shows `Market data agent` `getCompanyNews`. Any news links in the `Answer` section are clickable.
+- **Page.** As user 1, click the `Quote` card and press Enter. The trace panel shows `Market data agent` `getQuote(AAPL)` and `cached: no`. Then click the `News` card and press Enter. The trace panel shows `Market data agent` `getCompanyNews`. Any news links in the `Answer` section are clickable. If the API news step ran within the hour, the page instead shows `cached: yes` and "No agents or tools ran"; to see the tool on the page, drive the page step first or clear the cache.
 
 ## Gotchas
 
